@@ -1,0 +1,27 @@
+{
+  "name": "kandela-recruitment-portal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SWYNEX Task 04: recruitment portal demo with QA evidence. Synthetic data only.",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "build": "npm run build -w frontend",
+    "start": "node backend/src/server.js",
+    "dev:api": "node --watch backend/src/server.js",
+    "dev:web": "npm run dev -w frontend",
+    "test": "node tests/qa-api.mjs",
+    "test:ui": "node tests/qa-ui.mjs",
+    "report": "node scripts/build-report.mjs"
+  },
+  "devDependencies": {
+    "marked": "^18.4.4",
+    "playwright": "^1.66.1"
+  }
+}

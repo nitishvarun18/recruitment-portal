@@ -1,0 +1,920 @@
+{
+  "ran_at": "2026-12-27T19:40:41.203Z",
+  "node": "v22.24.0",
+  "platform": "linux x64",
+  "passed": 66,
+  "total": 66,
+  "scenarios": [
+    {
+      "id": "T01",
+      "title": "Normal workflow",
+      "pass": true,
+      "checks": [
+        {
+          "name": "24 records load",
+          "expected": 24,
+          "observed": 24,
+          "pass": true
+        },
+        {
+          "name": "Every value in all five fields matches the original CSV",
+          "expected": true,
+          "observed": true,
+          "pass": true
+        },
+        {
+          "name": "Recruiter moves APPLICATION-0001 from pending to open",
+          "expected": "200 open",
+          "observed": "200 open",
+          "pass": true
+        },
+        {
+          "name": "Recruiter moves APPLICATION-0011 from open to closed",
+          "expected": "200 closed",
+          "observed": "200 closed",
+          "pass": true
+        },
+        {
+          "name": "Owner moves APPLICATION-0002 from pending to closed",
+          "expected": "200 closed",
+          "observed": "200 closed",
+          "pass": true
+        },
+        {
+          "name": "Totals follow the three changes",
+          "expected": {
+            "pending": 8,
+            "open": 9,
+            "closed": 7
+          },
+          "observed": {
+            "pending": 8,
+            "open": 9,
+            "closed": 7
+          },
+          "pass": true
+        },
+        {
+          "name": "All three changes are in the activity log",
+          "expected": [
+            "APPLICATION-0002 pending>closed owner",
+            "APPLICATION-0011 open>closed recruiter",
+            "APPLICATION-0001 pending>open recruiter"
+          ],
+          "observed": [
+            "APPLICATION-0002 pending>closed owner",
+            "APPLICATION-0011 open>closed recruiter",
+            "APPLICATION-0001 pending>open recruiter"
+          ],
+          "pass": true
+        },
+        {
+          "name": "Search and filters combine",
+          "expected": [
+            "APPLICATION-0008"
+          ],
+          "observed": [
+            "APPLICATION-0008"
+          ],
+          "pass": true
+        }
+      ],
+      "transcript": [
+        {
+          "request": "GET /api/applications",
+          "status": 200,
+          "reply": "{\"total\":24,\"records\":[{\"application_id\":\"APPLICATION-0001\",\"role\":\"owner\",\"status\":\"pending\",\"submitted_date\":\"Submitted Date 1\",\"reviewer_role\":\"recruiter\"},{\"application_id\":\"APPLICATION-0002\",\"role\":\"agent\",\"status\":\"pending\",\"submitted_date\":\"Submitted Date 2\",\"reviewer_role\":\"viewer\"},{\"application_id\":\"APPLICATION-0003\",\"role\":\"owner\",\"status\":\"pending\",\"submitted_date\":\"Submitted Date 3\",\"reviewer_role\":\"view"
+        },
+        {
+          "request": "PATCH /api/applications/APPLICATION-0001/status",
+          "body": {
+            "status": "open"
+          },
+          "status": 200,
+          "reply": "{\"record\":{\"application_id\":\"APPLICATION-0001\",\"role\":\"owner\",\"status\":\"open\",\"submitted_date\":\"Submitted Date 1\",\"reviewer_role\":\"recruiter\"}}"
+        },
+        {
+          "request": "PATCH /api/applications/APPLICATION-0011/status",
+          "body": {
+            "status": "closed"
+          },
+          "status": 200,
+          "reply": "{\"record\":{\"application_id\":\"APPLICATION-0011\",\"role\":\"agent\",\"status\":\"closed\",\"submitted_date\":\"Submitted Date 1\",\"reviewer_role\":\"recruiter\"}}"
+        },
+        {
+          "request": "PATCH /api/applications/APPLICATION-0002/status",
+          "body": {
+            "status": "closed"
+          },
+          "status": 200,
+          "reply": "{\"record\":{\"application_id\":\"APPLICATION-0002\",\"role\":\"agent\",\"status\":\"closed\",\"submitted_date\":\"Submitted Date 2\",\"reviewer_role\":\"viewer\"}}"
+        },
+        {
+          "request": "GET /api/public/summary",
+          "status": 200,
+          "reply": "{\"total\":24,\"status\":{\"pending\":8,\"open\":9,\"closed\":7},\"role\":{\"owner\":10,\"agent\":8,\"requester\":6},\"reviewer_role\":{\"recruiter\":15,\"viewer\":9},\"transitions\":{\"pending\":[\"open\",\"closed\"],\"open\":[\"closed\"],\"closed\":[]},\"permissions\":{\"owner\":{\"scope\":\"all\",\"can\":[\"read\",\"update_status\",\"export\",\"read_activity\",\"import\",\"reset\"]},\"recruiter\":{\"scope\":\"all\",\"can\":[\"read\",\"update_status\",\"export\",\"read_activity\"]},\"viewer"
+        },
+        {
+          "request": "GET /api/activity",
+          "status": 200,
+          "reply": "{\"entries\":[{\"id\":3,\"at\":\"2026-12-27T19:40:40.567Z\",\"actor\":\"owner\",\"action\":\"update_status\",\"application_id\":\"APPLICATION-0002\",\"from\":\"pending\",\"to\":\"closed\",\"outcome\":\"done\",\"message\":\"Moved from pending to closed.\"},{\"id\":2,\"at\":\"2026-12-27T19:40:40.564Z\",\"actor\":\"recruiter\",\"action\":\"update_status\",\"application_id\":\"APPLICATION-0011\",\"from\":\"open\",\"to\":\"closed\",\"outcome\":\"done\",\"message\":\"Moved from open to clos"
+        },
+        {
+          "request": "GET /api/applications?role=agent&status=pending&q=0008",
+          "status": 200,
+          "reply": "{\"total\":1,\"records\":[{\"application_id\":\"APPLICATION-0008\",\"role\":\"agent\",\"status\":\"pending\",\"submitted_date\":\"Submitted Date 3\",\"reviewer_role\":\"recruiter\"}]}"
+        }
+      ]
+    },
+    {
+      "id": "T02",
+      "title": "Missing or empty input",
+      "pass": true,
+      "checks": [
+        {
+          "name": "Empty file is rejected",
+          "expected": "422 INVALID_CSV",
+          "observed": "422 INVALID_CSV",
+          "pass": true
+        },
+        {
+          "name": "Empty file message explains the fix",
+          "expected": "The file is empty. Add a header row and at least one record.",
+          "observed": "The file is empty. Add a header row and at least one record.",
+          "pass": true
+        },
+        {
+          "name": "Header with no records is rejected",
+          "expected": "The file has a header but no records.",
+          "observed": "The file has a header but no records.",
+          "pass": true
+        },
+        {
+          "name": "Each missing value is reported by line and field",
+          "expected": [
+            "2 status",
+            "3 application_id",
+            "4 submitted_date"
+          ],
+          "observed": [
+            "2 status",
+            "3 application_id",
+            "4 submitted_date"
+          ],
+          "pass": true
+        },
+        {
+          "name": "Missing column is reported",
+          "expected": "The header is missing: reviewer_role.",
+          "observed": "The header is missing: reviewer_role.",
+          "pass": true
+        },
+        {
+          "name": "Status update with no status is rejected",
+          "expected": "400 STATUS_REQUIRED",
+          "observed": "400 STATUS_REQUIRED",
+          "pass": true
+        },
+        {
+          "name": "No invalid record was added",
+          "expected": 24,
+          "observed": 24,
+          "pass": true
+        }
+      ],
+      "transcript": [
+        {
+          "request": "GET /api/applications",
+          "status": 200,
+          "reply": "{\"total\":24,\"records\":[{\"application_id\":\"APPLICATION-0001\",\"role\":\"owner\",\"status\":\"open\",\"submitted_date\":\"Submitted Date 1\",\"reviewer_role\":\"recruiter\"},{\"application_id\":\"APPLICATION-0002\",\"role\":\"agent\",\"status\":\"closed\",\"submitted_date\":\"Submitted Date 2\",\"reviewer_role\":\"viewer\"},{\"application_id\":\"APPLICATION-0003\",\"role\":\"owner\",\"status\":\"pending\",\"submitted_date\":\"Submitted Date 3\",\"reviewer_role\":\"viewer\"}"
+        },
+        {
+          "request": "POST /api/imports",
+          "body": "CSV, 0 characters",
+          "status": 422,
+          "reply": "{\"error\":{\"code\":\"INVALID_CSV\",\"message\":\"Nothing was imported. Fix 1 problem and try again.\",\"details\":[{\"line\":null,\"field\":null,\"message\":\"The file is empty. Add a header row and at least one record.\"}]}}"
+        },
+        {
+          "request": "POST /api/imports",
+          "body": "CSV, 56 characters",
+          "status": 422,
+          "reply": "{\"error\":{\"code\":\"INVALID_CSV\",\"message\":\"Nothing was imported. Fix 1 problem and try again.\",\"details\":[{\"line\":null,\"field\":null,\"message\":\"The file has a header but no records.\"}]}}"
+        },
+        {
+          "request": "POST /api/imports",
+          "body": "CSV, 189 characters",
+          "status": 422,
+          "reply": "{\"error\":{\"code\":\"INVALID_CSV\",\"message\":\"Nothing was imported. Fix 3 problems and try again.\",\"details\":[{\"line\":2,\"field\":\"status\",\"message\":\"status is missing. Every record needs a value.\"},{\"line\":3,\"field\":\"application_id\",\"message\":\"application_id is missing. Every record needs a value.\"},{\"line\":4,\"field\":\"submitted_date\",\"message\":\"submitted_date is missing. Every record needs a value.\"}]}}"
+        },
+        {
+          "request": "POST /api/imports",
+          "body": "CSV, 81 characters",
+          "status": 422,
+          "reply": "{\"error\":{\"code\":\"INVALID_CSV\",\"message\":\"Nothing was imported. Fix 1 problem and try again.\",\"details\":[{\"line\":1,\"field\":null,\"message\":\"The header is missing: reviewer_role.\"}]}}"
+        },
+        {
+          "request": "PATCH /api/applications/APPLICATION-0003/status",
+          "body": {},
+          "status": 400,
+          "reply": "{\"error\":{\"code\":\"STATUS_REQUIRED\",\"message\":\"Choose a status before saving.\"}}"
+        },
+        {
+          "request": "GET /api/applications",
+          "status": 200,
+          "reply": "{\"total\":24,\"records\":[{\"application_id\":\"APPLICATION-0001\",\"role\":\"owner\",\"status\":\"open\",\"submitted_date\":\"Submitted Date 1\",\"reviewer_role\":\"recruiter\"},{\"application_id\":\"APPLICATION-0002\",\"role\":\"agent\",\"status\":\"closed\",\"submitted_date\":\"Submitted Date 2\",\"reviewer_role\":\"viewer\"},{\"application_id\":\"APPLICATION-0003\",\"role\":\"owner\",\"status\":\"pending\",\"submitted_date\":\"Submitted Date 3\",\"reviewer_role\":\"viewer\"}"
+        }
+      ]
+    },
+    {
+      "id": "T03",
+      "title": "Constraint violation: invalid status transition",
+      "pass": true,
+      "checks": [
+        {
+          "name": "Unsupported status is rejected",
+          "expected": "422 UNSUPPORTED_STATUS",
+          "observed": "422 UNSUPPORTED_STATUS",
+          "pass": true
+        },
+        {
+          "name": "Unsupported status message names the valid ones",
+          "expected": "\"archived\" is not a supported status. Use pending, open, closed.",
+          "observed": "\"archived\" is not a supported status. Use pending, open, closed.",
+          "pass": true
+        },
+        {
+          "name": "Closed to open is rejected",
+          "expected": "409 INVALID_TRANSITION",
+          "observed": "409 INVALID_TRANSITION",
+          "pass": true
+        },
+        {
+          "name": "Closed message is understandable",
+          "expected": "APPLICATION-0004 is closed, and closed applications cannot be changed.",
+          "observed": "APPLICATION-0004 is closed, and closed applications cannot be changed.",
+          "pass": true
+        },
+        {
+          "name": "Closed to pending is rejected",
+          "expected": "409 INVALID_TRANSITION",
+          "observed": "409 INVALID_TRANSITION",
+          "pass": true
+        },
+        {
+          "name": "Owner cannot reopen either",
+          "expected": "409 INVALID_TRANSITION",
+          "observed": "409 INVALID_TRANSITION",
+          "pass": true
+        },
+        {
+          "name": "Open to pending is rejected",
+          "expected": "409 INVALID_TRANSITION",
+          "observed": "409 INVALID_TRANSITION",
+          "pass": true
+        },
+        {
+          "name": "Repeating the same status is rejected",
+          "expected": "409 INVALID_TRANSITION",
+          "observed": "409 INVALID_TRANSITION",
+          "pass": true
+        },
+        {
+          "name": "Status is case-sensitive (\"Open\")",
+          "expected": "422 UNSUPPORTED_STATUS",
+          "observed": "422 UNSUPPORTED_STATUS",
+          "pass": true
+        },
+        {
+          "name": "Working copy is unchanged by all rejected moves",
+          "expected": "9d2533d05cc95fe45c3a15e617be1b960619317f93902ab078c3e778de12eccc",
+          "observed": "9d2533d05cc95fe45c3a15e617be1b960619317f93902ab078c3e778de12eccc",
+          "pass": true
+        }
+      ],
+      "transcript": [
+        {
+          "request": "GET /api/applications.csv",
+          "status": 200,
+          "reply": "application_id,role,status,submitted_date,reviewer_role\nAPPLICATION-0001,owner,open,Submitted Date 1,recruiter\nAPPLICATION-0002,agent,closed,Submitted Date 2,viewer\nAPPLICATION-0003,owner,pending,Submitted Date 3,viewer\nAPPLICATION-0004,requester,closed,Submitted Date 4,recruiter\nAPPLICATION-0005,agent,closed,Submitted Date 5,viewer\nAPPLICATION-0006,requester,pending,Submitted Date 1,recruiter\nAPPLICATION-0007,owner,"
+        },
+        {
+          "request": "PATCH /api/applications/APPLICATION-0003/status",
+          "body": {
+            "status": "archived"
+          },
+          "status": 422,
+          "reply": "{\"error\":{\"code\":\"UNSUPPORTED_STATUS\",\"message\":\"\\\"archived\\\" is not a supported status. Use pending, open, closed.\"}}"
+        },
+        {
+          "request": "PATCH /api/applications/APPLICATION-0004/status",
+          "body": {
+            "status": "open"
+          },
+          "status": 409,
+          "reply": "{\"error\":{\"code\":\"INVALID_TRANSITION\",\"message\":\"APPLICATION-0004 is closed, and closed applications cannot be changed.\"}}"
+        },
+        {
+          "request": "PATCH /api/applications/APPLICATION-0004/status",
+          "body": {
+            "status": "pending"
+          },
+          "status": 409,
+          "reply": "{\"error\":{\"code\":\"INVALID_TRANSITION\",\"message\":\"APPLICATION-0004 is closed, and closed applications cannot be changed.\"}}"
+        },
+        {
+          "request": "PATCH /api/applications/APPLICATION-0004/status",
+          "body": {
+            "status": "open"
+          },
+          "status": 409,
+          "reply": "{\"error\":{\"code\":\"INVALID_TRANSITION\",\"message\":\"APPLICATION-0004 is closed, and closed applications cannot be changed.\"}}"
+        },
+        {
+          "request": "PATCH /api/applications/APPLICATION-0015/status",
+          "body": {
+            "status": "pending"
+          },
+          "status": 409,
+          "reply": "{\"error\":{\"code\":\"INVALID_TRANSITION\",\"message\":\"APPLICATION-0015 cannot move from open to pending. Allowed from open: closed.\"}}"
+        },
+        {
+          "request": "PATCH /api/applications/APPLICATION-0015/status",
+          "body": {
+            "status": "open"
+          },
+          "status": 409,
+          "reply": "{\"error\":{\"code\":\"INVALID_TRANSITION\",\"message\":\"APPLICATION-0015 is already open.\"}}"
+        },
+        {
+          "request": "PATCH /api/applications/APPLICATION-0003/status",
+          "body": {
+            "status": "Open"
+          },
+          "status": 422,
+          "reply": "{\"error\":{\"code\":\"UNSUPPORTED_STATUS\",\"message\":\"\\\"Open\\\" is not a supported status. Use pending, open, closed.\"}}"
+        },
+        {
+          "request": "GET /api/applications.csv",
+          "status": 200,
+          "reply": "application_id,role,status,submitted_date,reviewer_role\nAPPLICATION-0001,owner,open,Submitted Date 1,recruiter\nAPPLICATION-0002,agent,closed,Submitted Date 2,viewer\nAPPLICATION-0003,owner,pending,Submitted Date 3,viewer\nAPPLICATION-0004,requester,closed,Submitted Date 4,recruiter\nAPPLICATION-0005,agent,closed,Submitted Date 5,viewer\nAPPLICATION-0006,requester,pending,Submitted Date 1,recruiter\nAPPLICATION-0007,owner,"
+        }
+      ]
+    },
+    {
+      "id": "T04",
+      "title": "Unauthorized access",
+      "pass": true,
+      "checks": [
+        {
+          "name": "Viewer status update is refused",
+          "expected": "403 FORBIDDEN",
+          "observed": "403 FORBIDDEN",
+          "pass": true
+        },
+        {
+          "name": "Refusal message is understandable",
+          "expected": "The viewer role cannot change an application status.",
+          "observed": "The viewer role cannot change an application status.",
+          "pass": true
+        },
+        {
+          "name": "Requester status update is refused",
+          "expected": "403 FORBIDDEN",
+          "observed": "403 FORBIDDEN",
+          "pass": true
+        },
+        {
+          "name": "Agent status update is refused",
+          "expected": "403 FORBIDDEN",
+          "observed": "403 FORBIDDEN",
+          "pass": true
+        },
+        {
+          "name": "Requester cannot read the activity log",
+          "expected": "403 FORBIDDEN",
+          "observed": "403 FORBIDDEN",
+          "pass": true
+        },
+        {
+          "name": "Requester cannot export the CSV",
+          "expected": "403 FORBIDDEN",
+          "observed": "403 FORBIDDEN",
+          "pass": true
+        },
+        {
+          "name": "Recruiter cannot import",
+          "expected": "403 FORBIDDEN",
+          "observed": "403 FORBIDDEN",
+          "pass": true
+        },
+        {
+          "name": "Recruiter cannot reset",
+          "expected": "403 FORBIDDEN",
+          "observed": "403 FORBIDDEN",
+          "pass": true
+        },
+        {
+          "name": "Requester sees only the six requester records",
+          "expected": [
+            6,
+            [
+              "requester"
+            ]
+          ],
+          "observed": [
+            6,
+            [
+              "requester"
+            ]
+          ],
+          "pass": true
+        },
+        {
+          "name": "Requester cannot open another role’s record by ID",
+          "expected": "404 NOT_FOUND",
+          "observed": "404 NOT_FOUND",
+          "pass": true
+        },
+        {
+          "name": "Requester cannot widen access with a filter",
+          "expected": 0,
+          "observed": 0,
+          "pass": true
+        },
+        {
+          "name": "No session is refused",
+          "expected": "401 NOT_SIGNED_IN",
+          "observed": "401 NOT_SIGNED_IN",
+          "pass": true
+        },
+        {
+          "name": "The viewer refusal was logged",
+          "expected": true,
+          "observed": true,
+          "pass": true
+        },
+        {
+          "name": "Working copy is unchanged by all refused requests",
+          "expected": "9d2533d05cc95fe45c3a15e617be1b960619317f93902ab078c3e778de12eccc",
+          "observed": "9d2533d05cc95fe45c3a15e617be1b960619317f93902ab078c3e778de12eccc",
+          "pass": true
+        }
+      ],
+      "transcript": [
+        {
+          "request": "GET /api/applications.csv",
+          "status": 200,
+          "reply": "application_id,role,status,submitted_date,reviewer_role\nAPPLICATION-0001,owner,open,Submitted Date 1,recruiter\nAPPLICATION-0002,agent,closed,Submitted Date 2,viewer\nAPPLICATION-0003,owner,pending,Submitted Date 3,viewer\nAPPLICATION-0004,requester,closed,Submitted Date 4,recruiter\nAPPLICATION-0005,agent,closed,Submitted Date 5,viewer\nAPPLICATION-0006,requester,pending,Submitted Date 1,recruiter\nAPPLICATION-0007,owner,"
+        },
+        {
+          "request": "PATCH /api/applications/APPLICATION-0003/status",
+          "body": {
+            "status": "open"
+          },
+          "status": 403,
+          "reply": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"The viewer role cannot change an application status.\"}}"
+        },
+        {
+          "request": "PATCH /api/applications/APPLICATION-0006/status",
+          "body": {
+            "status": "open"
+          },
+          "status": 403,
+          "reply": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"The requester role cannot change an application status.\"}}"
+        },
+        {
+          "request": "PATCH /api/applications/APPLICATION-0008/status",
+          "body": {
+            "status": "open"
+          },
+          "status": 403,
+          "reply": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"The agent role cannot change an application status.\"}}"
+        },
+        {
+          "request": "GET /api/activity",
+          "status": 403,
+          "reply": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"The requester role cannot view the activity log.\"}}"
+        },
+        {
+          "request": "GET /api/applications.csv",
+          "status": 403,
+          "reply": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"The requester role cannot export applications.\"}}"
+        },
+        {
+          "request": "POST /api/imports",
+          "body": "CSV, 164 characters",
+          "status": 403,
+          "reply": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"The recruiter role cannot import applications.\"}}"
+        },
+        {
+          "request": "POST /api/reset",
+          "status": 403,
+          "reply": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"The recruiter role cannot reset the working copy.\"}}"
+        },
+        {
+          "request": "GET /api/applications",
+          "status": 200,
+          "reply": "{\"total\":6,\"records\":[{\"application_id\":\"APPLICATION-0004\",\"role\":\"requester\",\"status\":\"closed\",\"submitted_date\":\"Submitted Date 4\",\"reviewer_role\":\"recruiter\"},{\"application_id\":\"APPLICATION-0006\",\"role\":\"requester\",\"status\":\"pending\",\"submitted_date\":\"Submitted Date 1\",\"reviewer_role\":\"recruiter\"},{\"application_id\":\"APPLICATION-0010\",\"role\":\"requester\",\"status\":\"closed\",\"submitted_date\":\"Submitted Date 5\",\"reviewer"
+        },
+        {
+          "request": "GET /api/applications/APPLICATION-0001",
+          "status": 404,
+          "reply": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"No application with the ID APPLICATION-0001 was found.\"}}"
+        },
+        {
+          "request": "GET /api/applications?role=owner",
+          "status": 200,
+          "reply": "{\"total\":0,\"records\":[]}"
+        },
+        {
+          "request": "PATCH /api/applications/APPLICATION-0003/status",
+          "body": {
+            "status": "open"
+          },
+          "status": 401,
+          "reply": "{\"error\":{\"code\":\"NOT_SIGNED_IN\",\"message\":\"Sign in to continue.\"}}"
+        },
+        {
+          "request": "GET /api/activity",
+          "status": 200,
+          "reply": "{\"entries\":[{\"id\":22,\"at\":\"2026-12-27T19:40:40.646Z\",\"actor\":\"recruiter\",\"action\":\"reset\",\"application_id\":null,\"outcome\":\"denied\",\"message\":\"The recruiter role cannot reset the working copy.\"},{\"id\":21,\"at\":\"2026-12-27T19:40:40.644Z\",\"actor\":\"recruiter\",\"action\":\"import\",\"application_id\":null,\"outcome\":\"denied\",\"message\":\"The recruiter role cannot import applications.\"},{\"id\":20,\"at\":\"2026-12-27T19:40:40.641Z\",\"acto"
+        },
+        {
+          "request": "GET /api/applications.csv",
+          "status": 200,
+          "reply": "application_id,role,status,submitted_date,reviewer_role\nAPPLICATION-0001,owner,open,Submitted Date 1,recruiter\nAPPLICATION-0002,agent,closed,Submitted Date 2,viewer\nAPPLICATION-0003,owner,pending,Submitted Date 3,viewer\nAPPLICATION-0004,requester,closed,Submitted Date 4,recruiter\nAPPLICATION-0005,agent,closed,Submitted Date 5,viewer\nAPPLICATION-0006,requester,pending,Submitted Date 1,recruiter\nAPPLICATION-0007,owner,"
+        }
+      ]
+    },
+    {
+      "id": "T05",
+      "title": "Invalid application ID",
+      "pass": true,
+      "checks": [
+        {
+          "name": "Updating a nonexistent ID returns not found",
+          "expected": "404 NOT_FOUND",
+          "observed": "404 NOT_FOUND",
+          "pass": true
+        },
+        {
+          "name": "Message names the ID",
+          "expected": "No application with the ID APPLICATION-9999 was found.",
+          "observed": "No application with the ID APPLICATION-9999 was found.",
+          "pass": true
+        },
+        {
+          "name": "Reading a nonexistent ID returns not found",
+          "expected": "404 NOT_FOUND",
+          "observed": "404 NOT_FOUND",
+          "pass": true
+        },
+        {
+          "name": "A script-like ID is treated as plain text",
+          "expected": "404 NOT_FOUND",
+          "observed": "404 NOT_FOUND",
+          "pass": true
+        },
+        {
+          "name": "A malformed address does not crash the server",
+          "expected": "400 BAD_URL",
+          "observed": "400 BAD_URL",
+          "pass": true
+        },
+        {
+          "name": "No record was created",
+          "pass": true
+        }
+      ],
+      "transcript": [
+        {
+          "request": "PATCH /api/applications/APPLICATION-9999/status",
+          "body": {
+            "status": "open"
+          },
+          "status": 404,
+          "reply": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"No application with the ID APPLICATION-9999 was found.\"}}"
+        },
+        {
+          "request": "GET /api/applications/APPLICATION-9999",
+          "status": 404,
+          "reply": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"No application with the ID APPLICATION-9999 was found.\"}}"
+        },
+        {
+          "request": "GET /api/applications/%3Cscript%3E",
+          "status": 404,
+          "reply": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"No application with the ID <script> was found.\"}}"
+        },
+        {
+          "request": "GET /api/applications/%E0%A4%A",
+          "status": 400,
+          "reply": "{\"error\":{\"code\":\"BAD_URL\",\"message\":\"That address is not valid.\"}}"
+        },
+        {
+          "request": "GET /api/applications/APPLICATION-9999",
+          "status": 404,
+          "reply": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"No application with the ID APPLICATION-9999 was found.\"}}"
+        }
+      ]
+    },
+    {
+      "id": "T06",
+      "title": "Data integrity",
+      "pass": true,
+      "checks": [
+        {
+          "name": "All 24 original IDs are unique",
+          "expected": 24,
+          "observed": 24,
+          "pass": true
+        },
+        {
+          "name": "Duplicates in the file and against the portal are both reported",
+          "expected": [
+            "APPLICATION-9010 is a duplicate of line 2.",
+            "APPLICATION-0001 already exists in the portal."
+          ],
+          "observed": [
+            "APPLICATION-9010 is a duplicate of line 2.",
+            "APPLICATION-0001 already exists in the portal."
+          ],
+          "pass": true
+        },
+        {
+          "name": "The whole duplicate file is rejected",
+          "expected": 24,
+          "observed": 24,
+          "pass": true
+        },
+        {
+          "name": "A valid synthetic file imports",
+          "expected": "201 2",
+          "observed": "201 2",
+          "pass": true
+        },
+        {
+          "name": "Exported header has the exact five fields",
+          "expected": "application_id,role,status,submitted_date,reviewer_role",
+          "observed": "application_id,role,status,submitted_date,reviewer_role",
+          "pass": true
+        },
+        {
+          "name": "Export equals the working copy on disk",
+          "expected": "36d64d68b74ceac9e3550e7dc7d6d4d10986daf460a0477a7b1c394726b042db",
+          "observed": "36d64d68b74ceac9e3550e7dc7d6d4d10986daf460a0477a7b1c394726b042db",
+          "pass": true
+        },
+        {
+          "name": "Fields other than status are untouched in every original record",
+          "expected": true,
+          "observed": true,
+          "pass": true
+        },
+        {
+          "name": "Data survives a server restart",
+          "expected": "36d64d68b74ceac9e3550e7dc7d6d4d10986daf460a0477a7b1c394726b042db",
+          "observed": "36d64d68b74ceac9e3550e7dc7d6d4d10986daf460a0477a7b1c394726b042db",
+          "pass": true
+        },
+        {
+          "name": "Reset returns to 24 records",
+          "expected": 24,
+          "observed": 24,
+          "pass": true
+        },
+        {
+          "name": "After reset, output equals the original values",
+          "expected": "application_id,role,status,submitted_date,reviewer_role\nAPPLICATION-0001,owner,pending,Submitted Date 1,recruiter\nAPPLICATION-0002,agent,pending,Submitted Date 2,viewer\nAPPLICATION-0003,owner,pending,Submitted Date 3,viewer\nAPPLICATION-0004,requester,closed,Submitted Date 4,recruiter\nAPPLICATION-0005,agent,closed,Submitted Date 5,viewer\nAPPLICATION-0006,requester,pending,Submitted Date 1,recruiter\nAPPLICATION-0007,owner,closed,Submitted Date 2,recruiter\nAPPLICATION-0008,agent,pending,Submitted Date 3,recruiter\nAPPLICATION-0009,agent,pending,Submitted Date 4,recruiter\nAPPLICATION-0010,requester,closed,Submitted Date 5,viewer\nAPPLICATION-0011,agent,open,Submitted Date 1,recruiter\nAPPLICATION-0012,owner,closed,Submitted Date 2,recruiter\nAPPLICATION-0013,owner,pending,Submitted Date 3,recruiter\nAPPLICATION-0014,requester,pending,Submitted Date 4,recruiter\nAPPLICATION-0015,owner,open,Submitted Date 5,viewer\nAPPLICATION-0016,owner,open,Submitted Date 1,recruiter\nAPPLICATION-0017,owner,open,Submitted Date 2,recruiter\nAPPLICATION-0018,requester,open,Submitted Date 3,recruiter\nAPPLICATION-0019,agent,pending,Submitted Date 4,viewer\nAPPLICATION-0020,requester,open,Submitted Date 5,recruiter\nAPPLICATION-0021,agent,pending,Submitted Date 1,viewer\nAPPLICATION-0022,owner,open,Submitted Date 2,recruiter\nAPPLICATION-0023,agent,open,Submitted Date 3,viewer\nAPPLICATION-0024,owner,open,Submitted Date 4,viewer\n",
+          "observed": "application_id,role,status,submitted_date,reviewer_role\nAPPLICATION-0001,owner,pending,Submitted Date 1,recruiter\nAPPLICATION-0002,agent,pending,Submitted Date 2,viewer\nAPPLICATION-0003,owner,pending,Submitted Date 3,viewer\nAPPLICATION-0004,requester,closed,Submitted Date 4,recruiter\nAPPLICATION-0005,agent,closed,Submitted Date 5,viewer\nAPPLICATION-0006,requester,pending,Submitted Date 1,recruiter\nAPPLICATION-0007,owner,closed,Submitted Date 2,recruiter\nAPPLICATION-0008,agent,pending,Submitted Date 3,recruiter\nAPPLICATION-0009,agent,pending,Submitted Date 4,recruiter\nAPPLICATION-0010,requester,closed,Submitted Date 5,viewer\nAPPLICATION-0011,agent,open,Submitted Date 1,recruiter\nAPPLICATION-0012,owner,closed,Submitted Date 2,recruiter\nAPPLICATION-0013,owner,pending,Submitted Date 3,recruiter\nAPPLICATION-0014,requester,pending,Submitted Date 4,recruiter\nAPPLICATION-0015,owner,open,Submitted Date 5,viewer\nAPPLICATION-0016,owner,open,Submitted Date 1,recruiter\nAPPLICATION-0017,owner,open,Submitted Date 2,recruiter\nAPPLICATION-0018,requester,open,Submitted Date 3,recruiter\nAPPLICATION-0019,agent,pending,Submitted Date 4,viewer\nAPPLICATION-0020,requester,open,Submitted Date 5,recruiter\nAPPLICATION-0021,agent,pending,Submitted Date 1,viewer\nAPPLICATION-0022,owner,open,Submitted Date 2,recruiter\nAPPLICATION-0023,agent,open,Submitted Date 3,viewer\nAPPLICATION-0024,owner,open,Submitted Date 4,viewer\n",
+          "pass": true
+        },
+        {
+          "name": "Original file is byte-for-byte unchanged",
+          "expected": "5243068a7c48901740ddc7b9941b170c5825a8bde3281b0fd90ba5b36749a9f5",
+          "observed": "5243068a7c48901740ddc7b9941b170c5825a8bde3281b0fd90ba5b36749a9f5",
+          "pass": true
+        }
+      ],
+      "transcript": [
+        {
+          "request": "GET /api/applications",
+          "status": 200,
+          "reply": "{\"total\":24,\"records\":[{\"application_id\":\"APPLICATION-0001\",\"role\":\"owner\",\"status\":\"open\",\"submitted_date\":\"Submitted Date 1\",\"reviewer_role\":\"recruiter\"},{\"application_id\":\"APPLICATION-0002\",\"role\":\"agent\",\"status\":\"closed\",\"submitted_date\":\"Submitted Date 2\",\"reviewer_role\":\"viewer\"},{\"application_id\":\"APPLICATION-0003\",\"role\":\"owner\",\"status\":\"pending\",\"submitted_date\":\"Submitted Date 3\",\"reviewer_role\":\"viewer\"}"
+        },
+        {
+          "request": "POST /api/imports",
+          "body": "CSV, 224 characters",
+          "status": 422,
+          "reply": "{\"error\":{\"code\":\"INVALID_CSV\",\"message\":\"Nothing was imported. Fix 2 problems and try again.\",\"details\":[{\"line\":3,\"field\":\"application_id\",\"message\":\"APPLICATION-9010 is a duplicate of line 2.\"},{\"line\":4,\"field\":\"application_id\",\"message\":\"APPLICATION-0001 already exists in the portal.\"}]}}"
+        },
+        {
+          "request": "GET /api/applications",
+          "status": 200,
+          "reply": "{\"total\":24,\"records\":[{\"application_id\":\"APPLICATION-0001\",\"role\":\"owner\",\"status\":\"open\",\"submitted_date\":\"Submitted Date 1\",\"reviewer_role\":\"recruiter\"},{\"application_id\":\"APPLICATION-0002\",\"role\":\"agent\",\"status\":\"closed\",\"submitted_date\":\"Submitted Date 2\",\"reviewer_role\":\"viewer\"},{\"application_id\":\"APPLICATION-0003\",\"role\":\"owner\",\"status\":\"pending\",\"submitted_date\":\"Submitted Date 3\",\"reviewer_role\":\"viewer\"}"
+        },
+        {
+          "request": "POST /api/imports",
+          "body": "CSV, 164 characters",
+          "status": 201,
+          "reply": "{\"imported\":2}"
+        },
+        {
+          "request": "GET /api/applications.csv",
+          "status": 200,
+          "reply": "application_id,role,status,submitted_date,reviewer_role\nAPPLICATION-0001,owner,open,Submitted Date 1,recruiter\nAPPLICATION-0002,agent,closed,Submitted Date 2,viewer\nAPPLICATION-0003,owner,pending,Submitted Date 3,viewer\nAPPLICATION-0004,requester,closed,Submitted Date 4,recruiter\nAPPLICATION-0005,agent,closed,Submitted Date 5,viewer\nAPPLICATION-0006,requester,pending,Submitted Date 1,recruiter\nAPPLICATION-0007,owner,"
+        },
+        {
+          "request": "POST /api/session",
+          "body": {
+            "role": "owner"
+          },
+          "status": 201,
+          "reply": "{\"role\":\"owner\",\"scope\":\"all\",\"can\":[\"read\",\"update_status\",\"export\",\"read_activity\",\"import\",\"reset\"],\"transitions\":{\"pending\":[\"open\",\"closed\"],\"open\":[\"closed\"],\"closed\":[]}}"
+        },
+        {
+          "request": "GET /api/applications.csv",
+          "status": 200,
+          "reply": "application_id,role,status,submitted_date,reviewer_role\nAPPLICATION-0001,owner,open,Submitted Date 1,recruiter\nAPPLICATION-0002,agent,closed,Submitted Date 2,viewer\nAPPLICATION-0003,owner,pending,Submitted Date 3,viewer\nAPPLICATION-0004,requester,closed,Submitted Date 4,recruiter\nAPPLICATION-0005,agent,closed,Submitted Date 5,viewer\nAPPLICATION-0006,requester,pending,Submitted Date 1,recruiter\nAPPLICATION-0007,owner,"
+        },
+        {
+          "request": "POST /api/reset",
+          "status": 200,
+          "reply": "{\"total\":24}"
+        },
+        {
+          "request": "GET /api/applications.csv",
+          "status": 200,
+          "reply": "application_id,role,status,submitted_date,reviewer_role\nAPPLICATION-0001,owner,pending,Submitted Date 1,recruiter\nAPPLICATION-0002,agent,pending,Submitted Date 2,viewer\nAPPLICATION-0003,owner,pending,Submitted Date 3,viewer\nAPPLICATION-0004,requester,closed,Submitted Date 4,recruiter\nAPPLICATION-0005,agent,closed,Submitted Date 5,viewer\nAPPLICATION-0006,requester,pending,Submitted Date 1,recruiter\nAPPLICATION-0007,ow"
+        }
+      ]
+    },
+    {
+      "id": "S01",
+      "title": "Security checks",
+      "pass": true,
+      "checks": [
+        {
+          "name": "A session edited to say \"owner\" is refused",
+          "expected": "401 NOT_SIGNED_IN",
+          "observed": "401 NOT_SIGNED_IN",
+          "pass": true
+        },
+        {
+          "name": "A session signed with another secret is refused",
+          "expected": "401 NOT_SIGNED_IN",
+          "observed": "401 NOT_SIGNED_IN",
+          "pass": true
+        },
+        {
+          "name": "An unknown role cannot sign in",
+          "expected": "400 UNKNOWN_ROLE",
+          "observed": "400 UNKNOWN_ROLE",
+          "pass": true
+        },
+        {
+          "name": "Session cookie is HttpOnly and SameSite=Strict",
+          "expected": [
+            true,
+            true
+          ],
+          "observed": [
+            true,
+            true
+          ],
+          "pass": true
+        },
+        {
+          "name": "Content policy and nosniff headers are present",
+          "expected": [
+            true,
+            "nosniff"
+          ],
+          "observed": [
+            true,
+            "nosniff"
+          ],
+          "pass": true
+        },
+        {
+          "name": "Public summary exposes no application ID",
+          "expected": false,
+          "observed": false,
+          "pass": true
+        },
+        {
+          "name": "Broken JSON returns a clear 400",
+          "expected": "400 BAD_JSON",
+          "observed": "400 BAD_JSON",
+          "pass": true
+        },
+        {
+          "name": "Oversized JSON is refused",
+          "expected": "413 TOO_LARGE",
+          "observed": "413 TOO_LARGE",
+          "pass": true
+        },
+        {
+          "name": "Server source cannot be fetched",
+          "expected": false,
+          "observed": false,
+          "pass": true
+        },
+        {
+          "name": "Requests over the limit are refused",
+          "expected": "429 RATE_LIMITED",
+          "observed": "429 RATE_LIMITED",
+          "pass": true
+        }
+      ],
+      "transcript": [
+        {
+          "request": "POST /api/session",
+          "body": {
+            "role": "viewer"
+          },
+          "status": 201,
+          "reply": "{\"role\":\"viewer\",\"scope\":\"all\",\"can\":[\"read\",\"export\"],\"transitions\":{\"pending\":[\"open\",\"closed\"],\"open\":[\"closed\"],\"closed\":[]}}"
+        },
+        {
+          "request": "POST /api/reset",
+          "status": 401,
+          "reply": "{\"error\":{\"code\":\"NOT_SIGNED_IN\",\"message\":\"Sign in to continue.\"}}"
+        },
+        {
+          "request": "GET /api/applications",
+          "status": 401,
+          "reply": "{\"error\":{\"code\":\"NOT_SIGNED_IN\",\"message\":\"Sign in to continue.\"}}"
+        },
+        {
+          "request": "POST /api/session",
+          "body": {
+            "role": "admin"
+          },
+          "status": 400,
+          "reply": "{\"error\":{\"code\":\"UNKNOWN_ROLE\",\"message\":\"Choose one of these roles: owner, recruiter, viewer, requester, agent.\"}}"
+        },
+        {
+          "request": "POST /api/session",
+          "body": {
+            "role": "viewer"
+          },
+          "status": 201,
+          "reply": "{\"role\":\"viewer\",\"scope\":\"all\",\"can\":[\"read\",\"export\"],\"transitions\":{\"pending\":[\"open\",\"closed\"],\"open\":[\"closed\"],\"closed\":[]}}"
+        },
+        {
+          "request": "GET /api/public/summary",
+          "status": 200,
+          "reply": "{\"total\":24,\"status\":{\"pending\":10,\"open\":9,\"closed\":5},\"role\":{\"owner\":10,\"agent\":8,\"requester\":6},\"reviewer_role\":{\"recruiter\":15,\"viewer\":9},\"transitions\":{\"pending\":[\"open\",\"closed\"],\"open\":[\"closed\"],\"closed\":[]},\"permissions\":{\"owner\":{\"scope\":\"all\",\"can\":[\"read\",\"update_status\",\"export\",\"read_activity\",\"import\",\"reset\"]},\"recruiter\":{\"scope\":\"all\",\"can\":[\"read\",\"update_status\",\"export\",\"read_activity\"]},\"viewe"
+        },
+        {
+          "request": "POST /api/session",
+          "status": 400,
+          "reply": "{\"error\":{\"code\":\"BAD_JSON\",\"message\":\"The request body is not valid JSON.\"}}"
+        },
+        {
+          "request": "POST /api/session",
+          "body": {
+            "role": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "status": 413,
+          "reply": "{\"error\":{\"code\":\"TOO_LARGE\",\"message\":\"That upload is too large.\"}}"
+        },
+        {
+          "request": "GET /..%2f..%2fbackend/src/server.js",
+          "status": 200,
+          "reply": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n    <meta name=\"theme-color\" content=\"#0b1020\" />\n    <meta name=\"description\" content=\"Kandela is a recruitment portal demo where every status change is checked, permitted by role and logged.\" />\n    <link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\" />\n    <title>K"
+        },
+        {
+          "request": "GET /api/public/summary",
+          "status": 200,
+          "reply": "{\"total\":24,\"status\":{\"pending\":10,\"open\":9,\"closed\":5},\"role\":{\"owner\":10,\"agent\":8,\"requester\":6},\"reviewer_role\":{\"recruiter\":15,\"viewer\":9},\"transitions\":{\"pending\":[\"open\",\"closed\"],\"open\":[\"closed\"],\"closed\":[]},\"permissions\":{\"owner\":{\"scope\":\"all\",\"can\":[\"read\",\"update_status\",\"export\",\"read_activity\",\"import\",\"reset\"]},\"recruiter\":{\"scope\":\"all\",\"can\":[\"read\",\"update_status\",\"export\",\"read_activity\"]},\"viewe"
+        },
+        {
+          "request": "GET /api/public/summary",
+          "status": 200,
+          "reply": "{\"total\":24,\"status\":{\"pending\":10,\"open\":9,\"closed\":5},\"role\":{\"owner\":10,\"agent\":8,\"requester\":6},\"reviewer_role\":{\"recruiter\":15,\"viewer\":9},\"transitions\":{\"pending\":[\"open\",\"closed\"],\"open\":[\"closed\"],\"closed\":[]},\"permissions\":{\"owner\":{\"scope\":\"all\",\"can\":[\"read\",\"update_status\",\"export\",\"read_activity\",\"import\",\"reset\"]},\"recruiter\":{\"scope\":\"all\",\"can\":[\"read\",\"update_status\",\"export\",\"read_activity\"]},\"viewe"
+        },
+        {
+          "request": "GET /api/public/summary",
+          "status": 200,
+          "reply": "{\"total\":24,\"status\":{\"pending\":10,\"open\":9,\"closed\":5},\"role\":{\"owner\":10,\"agent\":8,\"requester\":6},\"reviewer_role\":{\"recruiter\":15,\"viewer\":9},\"transitions\":{\"pending\":[\"open\",\"closed\"],\"open\":[\"closed\"],\"closed\":[]},\"permissions\":{\"owner\":{\"scope\":\"all\",\"can\":[\"read\",\"update_status\",\"export\",\"read_activity\",\"import\",\"reset\"]},\"recruiter\":{\"scope\":\"all\",\"can\":[\"read\",\"update_status\",\"export\",\"read_activity\"]},\"viewe"
+        },
+        {
+          "request": "GET /api/public/summary",
+          "status": 200,
+          "reply": "{\"total\":24,\"status\":{\"pending\":10,\"open\":9,\"closed\":5},\"role\":{\"owner\":10,\"agent\":8,\"requester\":6},\"reviewer_role\":{\"recruiter\":15,\"viewer\":9},\"transitions\":{\"pending\":[\"open\",\"closed\"],\"open\":[\"closed\"],\"closed\":[]},\"permissions\":{\"owner\":{\"scope\":\"all\",\"can\":[\"read\",\"update_status\",\"export\",\"read_activity\",\"import\",\"reset\"]},\"recruiter\":{\"scope\":\"all\",\"can\":[\"read\",\"update_status\",\"export\",\"read_activity\"]},\"viewe"
+        },
+        {
+          "request": "GET /api/public/summary",
+          "status": 429,
+          "reply": "{\"error\":{\"code\":\"RATE_LIMITED\",\"message\":\"Too many requests. Wait a minute and try again.\"}}"
+        },
+        {
+          "request": "GET /api/public/summary",
+          "status": 429,
+          "reply": "{\"error\":{\"code\":\"RATE_LIMITED\",\"message\":\"Too many requests. Wait a minute and try again.\"}}"
+        }
+      ]
+    }
+  ]
+}

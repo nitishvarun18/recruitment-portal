@@ -1,0 +1,4 @@
+application_id,role,status,submitted_date,reviewer_role
+APPLICATION-9010,agent,pending,Submitted Date 1,recruiter
+APPLICATION-9010,owner,open,Submitted Date 2,viewer
+APPLICATION-0001,owner,pending,Submitted Date 1,recruiter

@@ -1,0 +1,202 @@
+=== T01 Normal workflow: PASS
+> GET /api/applications
+< 200 {"total":24,"records":[{"application_id":"APPLICATION-0001","role":"owner","status":"pending","submitted_date":"Submitted Date 1","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0002","role":"agent","status":"pending","submitted_date":"Submitted Date 2","reviewer_role":"viewer"},{"application_id":"APPLICATION-0003","role":"owner","status":"pending","submitted_date":"Submitted Date 3","reviewer_role":"view
+> PATCH /api/applications/APPLICATION-0001/status {"status":"open"}
+< 200 {"record":{"application_id":"APPLICATION-0001","role":"owner","status":"open","submitted_date":"Submitted Date 1","reviewer_role":"recruiter"}}
+> PATCH /api/applications/APPLICATION-0011/status {"status":"closed"}
+< 200 {"record":{"application_id":"APPLICATION-0011","role":"agent","status":"closed","submitted_date":"Submitted Date 1","reviewer_role":"recruiter"}}
+> PATCH /api/applications/APPLICATION-0002/status {"status":"closed"}
+< 200 {"record":{"application_id":"APPLICATION-0002","role":"agent","status":"closed","submitted_date":"Submitted Date 2","reviewer_role":"viewer"}}
+> GET /api/public/summary
+< 200 {"total":24,"status":{"pending":8,"open":9,"closed":7},"role":{"owner":10,"agent":8,"requester":6},"reviewer_role":{"recruiter":15,"viewer":9},"transitions":{"pending":["open","closed"],"open":["closed"],"closed":[]},"permissions":{"owner":{"scope":"all","can":["read","update_status","export","read_activity","import","reset"]},"recruiter":{"scope":"all","can":["read","update_status","export","read_activity"]},"viewer
+> GET /api/activity
+< 200 {"entries":[{"id":3,"at":"2026-12-27T19:40:40.567Z","actor":"owner","action":"update_status","application_id":"APPLICATION-0002","from":"pending","to":"closed","outcome":"done","message":"Moved from pending to closed."},{"id":2,"at":"2026-12-27T19:40:40.564Z","actor":"recruiter","action":"update_status","application_id":"APPLICATION-0011","from":"open","to":"closed","outcome":"done","message":"Moved from open to clos
+> GET /api/applications?role=agent&status=pending&q=0008
+< 200 {"total":1,"records":[{"application_id":"APPLICATION-0008","role":"agent","status":"pending","submitted_date":"Submitted Date 3","reviewer_role":"recruiter"}]}
+
+=== T02 Missing or empty input: PASS
+> GET /api/applications
+< 200 {"total":24,"records":[{"application_id":"APPLICATION-0001","role":"owner","status":"open","submitted_date":"Submitted Date 1","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0002","role":"agent","status":"closed","submitted_date":"Submitted Date 2","reviewer_role":"viewer"},{"application_id":"APPLICATION-0003","role":"owner","status":"pending","submitted_date":"Submitted Date 3","reviewer_role":"viewer"}
+> POST /api/imports "CSV, 0 characters"
+< 422 {"error":{"code":"INVALID_CSV","message":"Nothing was imported. Fix 1 problem and try again.","details":[{"line":null,"field":null,"message":"The file is empty. Add a header row and at least one record."}]}}
+> POST /api/imports "CSV, 56 characters"
+< 422 {"error":{"code":"INVALID_CSV","message":"Nothing was imported. Fix 1 problem and try again.","details":[{"line":null,"field":null,"message":"The file has a header but no records."}]}}
+> POST /api/imports "CSV, 189 characters"
+< 422 {"error":{"code":"INVALID_CSV","message":"Nothing was imported. Fix 3 problems and try again.","details":[{"line":2,"field":"status","message":"status is missing. Every record needs a value."},{"line":3,"field":"application_id","message":"application_id is missing. Every record needs a value."},{"line":4,"field":"submitted_date","message":"submitted_date is missing. Every record needs a value."}]}}
+> POST /api/imports "CSV, 81 characters"
+< 422 {"error":{"code":"INVALID_CSV","message":"Nothing was imported. Fix 1 problem and try again.","details":[{"line":1,"field":null,"message":"The header is missing: reviewer_role."}]}}
+> PATCH /api/applications/APPLICATION-0003/status {}
+< 400 {"error":{"code":"STATUS_REQUIRED","message":"Choose a status before saving."}}
+> GET /api/applications
+< 200 {"total":24,"records":[{"application_id":"APPLICATION-0001","role":"owner","status":"open","submitted_date":"Submitted Date 1","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0002","role":"agent","status":"closed","submitted_date":"Submitted Date 2","reviewer_role":"viewer"},{"application_id":"APPLICATION-0003","role":"owner","status":"pending","submitted_date":"Submitted Date 3","reviewer_role":"viewer"}
+
+=== T03 Constraint violation: invalid status transition: PASS
+> GET /api/applications.csv
+< 200 application_id,role,status,submitted_date,reviewer_role
+APPLICATION-0001,owner,open,Submitted Date 1,recruiter
+APPLICATION-0002,agent,closed,Submitted Date 2,viewer
+APPLICATION-0003,owner,pending,Submitted Date 3,viewer
+APPLICATION-0004,requester,closed,Submitted Date 4,recruiter
+APPLICATION-0005,agent,closed,Submitted Date 5,viewer
+APPLICATION-0006,requester,pending,Submitted Date 1,recruiter
+APPLICATION-0007,owner,
+> PATCH /api/applications/APPLICATION-0003/status {"status":"archived"}
+< 422 {"error":{"code":"UNSUPPORTED_STATUS","message":"\"archived\" is not a supported status. Use pending, open, closed."}}
+> PATCH /api/applications/APPLICATION-0004/status {"status":"open"}
+< 409 {"error":{"code":"INVALID_TRANSITION","message":"APPLICATION-0004 is closed, and closed applications cannot be changed."}}
+> PATCH /api/applications/APPLICATION-0004/status {"status":"pending"}
+< 409 {"error":{"code":"INVALID_TRANSITION","message":"APPLICATION-0004 is closed, and closed applications cannot be changed."}}
+> PATCH /api/applications/APPLICATION-0004/status {"status":"open"}
+< 409 {"error":{"code":"INVALID_TRANSITION","message":"APPLICATION-0004 is closed, and closed applications cannot be changed."}}
+> PATCH /api/applications/APPLICATION-0015/status {"status":"pending"}
+< 409 {"error":{"code":"INVALID_TRANSITION","message":"APPLICATION-0015 cannot move from open to pending. Allowed from open: closed."}}
+> PATCH /api/applications/APPLICATION-0015/status {"status":"open"}
+< 409 {"error":{"code":"INVALID_TRANSITION","message":"APPLICATION-0015 is already open."}}
+> PATCH /api/applications/APPLICATION-0003/status {"status":"Open"}
+< 422 {"error":{"code":"UNSUPPORTED_STATUS","message":"\"Open\" is not a supported status. Use pending, open, closed."}}
+> GET /api/applications.csv
+< 200 application_id,role,status,submitted_date,reviewer_role
+APPLICATION-0001,owner,open,Submitted Date 1,recruiter
+APPLICATION-0002,agent,closed,Submitted Date 2,viewer
+APPLICATION-0003,owner,pending,Submitted Date 3,viewer
+APPLICATION-0004,requester,closed,Submitted Date 4,recruiter
+APPLICATION-0005,agent,closed,Submitted Date 5,viewer
+APPLICATION-0006,requester,pending,Submitted Date 1,recruiter
+APPLICATION-0007,owner,
+
+=== T04 Unauthorized access: PASS
+> GET /api/applications.csv
+< 200 application_id,role,status,submitted_date,reviewer_role
+APPLICATION-0001,owner,open,Submitted Date 1,recruiter
+APPLICATION-0002,agent,closed,Submitted Date 2,viewer
+APPLICATION-0003,owner,pending,Submitted Date 3,viewer
+APPLICATION-0004,requester,closed,Submitted Date 4,recruiter
+APPLICATION-0005,agent,closed,Submitted Date 5,viewer
+APPLICATION-0006,requester,pending,Submitted Date 1,recruiter
+APPLICATION-0007,owner,
+> PATCH /api/applications/APPLICATION-0003/status {"status":"open"}
+< 403 {"error":{"code":"FORBIDDEN","message":"The viewer role cannot change an application status."}}
+> PATCH /api/applications/APPLICATION-0006/status {"status":"open"}
+< 403 {"error":{"code":"FORBIDDEN","message":"The requester role cannot change an application status."}}
+> PATCH /api/applications/APPLICATION-0008/status {"status":"open"}
+< 403 {"error":{"code":"FORBIDDEN","message":"The agent role cannot change an application status."}}
+> GET /api/activity
+< 403 {"error":{"code":"FORBIDDEN","message":"The requester role cannot view the activity log."}}
+> GET /api/applications.csv
+< 403 {"error":{"code":"FORBIDDEN","message":"The requester role cannot export applications."}}
+> POST /api/imports "CSV, 164 characters"
+< 403 {"error":{"code":"FORBIDDEN","message":"The recruiter role cannot import applications."}}
+> POST /api/reset
+< 403 {"error":{"code":"FORBIDDEN","message":"The recruiter role cannot reset the working copy."}}
+> GET /api/applications
+< 200 {"total":6,"records":[{"application_id":"APPLICATION-0004","role":"requester","status":"closed","submitted_date":"Submitted Date 4","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0006","role":"requester","status":"pending","submitted_date":"Submitted Date 1","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0010","role":"requester","status":"closed","submitted_date":"Submitted Date 5","reviewer
+> GET /api/applications/APPLICATION-0001
+< 404 {"error":{"code":"NOT_FOUND","message":"No application with the ID APPLICATION-0001 was found."}}
+> GET /api/applications?role=owner
+< 200 {"total":0,"records":[]}
+> PATCH /api/applications/APPLICATION-0003/status {"status":"open"}
+< 401 {"error":{"code":"NOT_SIGNED_IN","message":"Sign in to continue."}}
+> GET /api/activity
+< 200 {"entries":[{"id":22,"at":"2026-12-27T19:40:40.646Z","actor":"recruiter","action":"reset","application_id":null,"outcome":"denied","message":"The recruiter role cannot reset the working copy."},{"id":21,"at":"2026-12-27T19:40:40.644Z","actor":"recruiter","action":"import","application_id":null,"outcome":"denied","message":"The recruiter role cannot import applications."},{"id":20,"at":"2026-12-27T19:40:40.641Z","acto
+> GET /api/applications.csv
+< 200 application_id,role,status,submitted_date,reviewer_role
+APPLICATION-0001,owner,open,Submitted Date 1,recruiter
+APPLICATION-0002,agent,closed,Submitted Date 2,viewer
+APPLICATION-0003,owner,pending,Submitted Date 3,viewer
+APPLICATION-0004,requester,closed,Submitted Date 4,recruiter
+APPLICATION-0005,agent,closed,Submitted Date 5,viewer
+APPLICATION-0006,requester,pending,Submitted Date 1,recruiter
+APPLICATION-0007,owner,
+
+=== T05 Invalid application ID: PASS
+> PATCH /api/applications/APPLICATION-9999/status {"status":"open"}
+< 404 {"error":{"code":"NOT_FOUND","message":"No application with the ID APPLICATION-9999 was found."}}
+> GET /api/applications/APPLICATION-9999
+< 404 {"error":{"code":"NOT_FOUND","message":"No application with the ID APPLICATION-9999 was found."}}
+> GET /api/applications/%3Cscript%3E
+< 404 {"error":{"code":"NOT_FOUND","message":"No application with the ID <script> was found."}}
+> GET /api/applications/%E0%A4%A
+< 400 {"error":{"code":"BAD_URL","message":"That address is not valid."}}
+> GET /api/applications/APPLICATION-9999
+< 404 {"error":{"code":"NOT_FOUND","message":"No application with the ID APPLICATION-9999 was found."}}
+
+=== T06 Data integrity: PASS
+> GET /api/applications
+< 200 {"total":24,"records":[{"application_id":"APPLICATION-0001","role":"owner","status":"open","submitted_date":"Submitted Date 1","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0002","role":"agent","status":"closed","submitted_date":"Submitted Date 2","reviewer_role":"viewer"},{"application_id":"APPLICATION-0003","role":"owner","status":"pending","submitted_date":"Submitted Date 3","reviewer_role":"viewer"}
+> POST /api/imports "CSV, 224 characters"
+< 422 {"error":{"code":"INVALID_CSV","message":"Nothing was imported. Fix 2 problems and try again.","details":[{"line":3,"field":"application_id","message":"APPLICATION-9010 is a duplicate of line 2."},{"line":4,"field":"application_id","message":"APPLICATION-0001 already exists in the portal."}]}}
+> GET /api/applications
+< 200 {"total":24,"records":[{"application_id":"APPLICATION-0001","role":"owner","status":"open","submitted_date":"Submitted Date 1","reviewer_role":"recruiter"},{"application_id":"APPLICATION-0002","role":"agent","status":"closed","submitted_date":"Submitted Date 2","reviewer_role":"viewer"},{"application_id":"APPLICATION-0003","role":"owner","status":"pending","submitted_date":"Submitted Date 3","reviewer_role":"viewer"}
+> POST /api/imports "CSV, 164 characters"
+< 201 {"imported":2}
+> GET /api/applications.csv
+< 200 application_id,role,status,submitted_date,reviewer_role
+APPLICATION-0001,owner,open,Submitted Date 1,recruiter
+APPLICATION-0002,agent,closed,Submitted Date 2,viewer
+APPLICATION-0003,owner,pending,Submitted Date 3,viewer
+APPLICATION-0004,requester,closed,Submitted Date 4,recruiter
+APPLICATION-0005,agent,closed,Submitted Date 5,viewer
+APPLICATION-0006,requester,pending,Submitted Date 1,recruiter
+APPLICATION-0007,owner,
+> POST /api/session {"role":"owner"}
+< 201 {"role":"owner","scope":"all","can":["read","update_status","export","read_activity","import","reset"],"transitions":{"pending":["open","closed"],"open":["closed"],"closed":[]}}
+> GET /api/applications.csv
+< 200 application_id,role,status,submitted_date,reviewer_role
+APPLICATION-0001,owner,open,Submitted Date 1,recruiter
+APPLICATION-0002,agent,closed,Submitted Date 2,viewer
+APPLICATION-0003,owner,pending,Submitted Date 3,viewer
+APPLICATION-0004,requester,closed,Submitted Date 4,recruiter
+APPLICATION-0005,agent,closed,Submitted Date 5,viewer
+APPLICATION-0006,requester,pending,Submitted Date 1,recruiter
+APPLICATION-0007,owner,
+> POST /api/reset
+< 200 {"total":24}
+> GET /api/applications.csv
+< 200 application_id,role,status,submitted_date,reviewer_role
+APPLICATION-0001,owner,pending,Submitted Date 1,recruiter
+APPLICATION-0002,agent,pending,Submitted Date 2,viewer
+APPLICATION-0003,owner,pending,Submitted Date 3,viewer
+APPLICATION-0004,requester,closed,Submitted Date 4,recruiter
+APPLICATION-0005,agent,closed,Submitted Date 5,viewer
+APPLICATION-0006,requester,pending,Submitted Date 1,recruiter
+APPLICATION-0007,ow
+
+=== S01 Security checks: PASS
+> POST /api/session {"role":"viewer"}
+< 201 {"role":"viewer","scope":"all","can":["read","export"],"transitions":{"pending":["open","closed"],"open":["closed"],"closed":[]}}
+> POST /api/reset
+< 401 {"error":{"code":"NOT_SIGNED_IN","message":"Sign in to continue."}}
+> GET /api/applications
+< 401 {"error":{"code":"NOT_SIGNED_IN","message":"Sign in to continue."}}
+> POST /api/session {"role":"admin"}
+< 400 {"error":{"code":"UNKNOWN_ROLE","message":"Choose one of these roles: owner, recruiter, viewer, requester, agent."}}
+> POST /api/session {"role":"viewer"}
+< 201 {"role":"viewer","scope":"all","can":["read","export"],"transitions":{"pending":["open","closed"],"open":["closed"],"closed":[]}}
+> GET /api/public/summary
+< 200 {"total":24,"status":{"pending":10,"open":9,"closed":5},"role":{"owner":10,"agent":8,"requester":6},"reviewer_role":{"recruiter":15,"viewer":9},"transitions":{"pending":["open","closed"],"open":["closed"],"closed":[]},"permissions":{"owner":{"scope":"all","can":["read","update_status","export","read_activity","import","reset"]},"recruiter":{"scope":"all","can":["read","update_status","export","read_activity"]},"viewe
+> POST /api/session
+< 400 {"error":{"code":"BAD_JSON","message":"The request body is not valid JSON."}}
+> POST /api/session {"role":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+< 413 {"error":{"code":"TOO_LARGE","message":"That upload is too large."}}
+> GET /..%2f..%2fbackend/src/server.js
+< 200 <!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b1020" />
+    <meta name="description" content="Kandela is a recruitment portal demo where every status change is checked, permitted by role and logged." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>K
+> GET /api/public/summary
+< 200 {"total":24,"status":{"pending":10,"open":9,"closed":5},"role":{"owner":10,"agent":8,"requester":6},"reviewer_role":{"recruiter":15,"viewer":9},"transitions":{"pending":["open","closed"],"open":["closed"],"closed":[]},"permissions":{"owner":{"scope":"all","can":["read","update_status","export","read_activity","import","reset"]},"recruiter":{"scope":"all","can":["read","update_status","export","read_activity"]},"viewe
+> GET /api/public/summary
+< 200 {"total":24,"status":{"pending":10,"open":9,"closed":5},"role":{"owner":10,"agent":8,"requester":6},"reviewer_role":{"recruiter":15,"viewer":9},"transitions":{"pending":["open","closed"],"open":["closed"],"closed":[]},"permissions":{"owner":{"scope":"all","can":["read","update_status","export","read_activity","import","reset"]},"recruiter":{"scope":"all","can":["read","update_status","export","read_activity"]},"viewe
+> GET /api/public/summary
+< 200 {"total":24,"status":{"pending":10,"open":9,"closed":5},"role":{"owner":10,"agent":8,"requester":6},"reviewer_role":{"recruiter":15,"viewer":9},"transitions":{"pending":["open","closed"],"open":["closed"],"closed":[]},"permissions":{"owner":{"scope":"all","can":["read","update_status","export","read_activity","import","reset"]},"recruiter":{"scope":"all","can":["read","update_status","export","read_activity"]},"viewe
+> GET /api/public/summary
+< 200 {"total":24,"status":{"pending":10,"open":9,"closed":5},"role":{"owner":10,"agent":8,"requester":6},"reviewer_role":{"recruiter":15,"viewer":9},"transitions":{"pending":["open","closed"],"open":["closed"],"closed":[]},"permissions":{"owner":{"scope":"all","can":["read","update_status","export","read_activity","import","reset"]},"recruiter":{"scope":"all","can":["read","update_status","export","read_activity"]},"viewe
+> GET /api/public/summary
+< 429 {"error":{"code":"RATE_LIMITED","message":"Too many requests. Wait a minute and try again."}}
+> GET /api/public/summary
+< 429 {"error":{"code":"RATE_LIMITED","message":"Too many requests. Wait a minute and try again."}}

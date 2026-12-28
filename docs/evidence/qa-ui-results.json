@@ -1,0 +1,227 @@
+{
+  "ran_at": "2026-12-27T19:41:00.424Z",
+  "browser": "Chromium 159.0.8154.112",
+  "passed": 20,
+  "total": 20,
+  "checks": [
+    {
+      "id": "U01",
+      "name": "Landing page shows the headline and both buttons",
+      "expected": [
+        1,
+        1,
+        2
+      ],
+      "observed": [
+        1,
+        1,
+        2
+      ],
+      "pass": true,
+      "shot": "01-landing.png"
+    },
+    {
+      "id": "U02",
+      "name": "Workflow demo refuses to reopen a closed application",
+      "expected": "Rejected. Closed applications cannot be changed.",
+      "observed": "Rejected. Closed applications cannot be changed.",
+      "pass": true
+    },
+    {
+      "id": "U03",
+      "name": "View Dashboard opens a read-only viewer session",
+      "expected": "Signed in as Viewer",
+      "observed": "Signed in as Viewer",
+      "pass": true
+    },
+    {
+      "id": "U04",
+      "name": "Viewer sees no status control",
+      "expected": 0,
+      "observed": 0,
+      "pass": true,
+      "shot": "03-viewer-read-only.png"
+    },
+    {
+      "id": "U05",
+      "name": "Viewer request is refused by the server, not just hidden",
+      "expected": "403 The viewer role cannot change an application status.",
+      "observed": "403 The viewer role cannot change an application status.",
+      "pass": true,
+      "shot": "04-viewer-denied.png"
+    },
+    {
+      "id": "U06",
+      "name": "Dashboard totals",
+      "expected": [
+        "24",
+        "10",
+        "9",
+        "5"
+      ],
+      "observed": [
+        "24",
+        "10",
+        "9",
+        "5"
+      ],
+      "pass": true,
+      "shot": "05-dashboard.png"
+    },
+    {
+      "id": "U07",
+      "name": "Table shows all five original fields and 24 rows",
+      "expected": [
+        [
+          "application_id",
+          "role",
+          "status",
+          "submitted_date",
+          "reviewer_role"
+        ],
+        24
+      ],
+      "observed": [
+        [
+          "application_id",
+          "role",
+          "status",
+          "submitted_date",
+          "reviewer_role"
+        ],
+        24
+      ],
+      "pass": true,
+      "shot": "06-applications.png"
+    },
+    {
+      "id": "U08",
+      "name": "Filters narrow the table",
+      "expected": 5,
+      "observed": 5,
+      "pass": true,
+      "shot": "07-filters.png"
+    },
+    {
+      "id": "U09",
+      "name": "Recruiter saves a permitted change",
+      "expected": "Status changed to open.",
+      "observed": "Status changed to open.",
+      "pass": true,
+      "shot": "08-status-updated.png"
+    },
+    {
+      "id": "U10",
+      "name": "Closed application offers no moves",
+      "expected": 0,
+      "observed": 0,
+      "pass": true,
+      "shot": "09-closed-final.png"
+    },
+    {
+      "id": "U11",
+      "name": "Recruiter sees a clear refusal for all four rule checks",
+      "expected": [
+        "409",
+        "422",
+        "404",
+        "403"
+      ],
+      "observed": [
+        "409",
+        "422",
+        "404",
+        "403"
+      ],
+      "pass": true,
+      "shot": "10-rule-checks.png"
+    },
+    {
+      "id": "U12",
+      "name": "Activity log holds done, rejected and denied entries",
+      "expected": [
+        "Denied",
+        "Done",
+        "Rejected"
+      ],
+      "observed": [
+        "Denied",
+        "Done",
+        "Rejected"
+      ],
+      "pass": true,
+      "shot": "11-activity.png"
+    },
+    {
+      "id": "U13",
+      "name": "Recruiter cannot open the owner Data page",
+      "expected": "The recruiter role cannot open this page.",
+      "observed": "The recruiter role cannot open this page.",
+      "pass": true
+    },
+    {
+      "id": "U14",
+      "name": "Requester dashboard counts only requester records",
+      "expected": [
+        "6",
+        "2",
+        "2",
+        "2"
+      ],
+      "observed": [
+        "6",
+        "2",
+        "2",
+        "2"
+      ],
+      "pass": true,
+      "shot": "12-requester.png"
+    },
+    {
+      "id": "U15",
+      "name": "Empty import explains the problem",
+      "expected": true,
+      "observed": true,
+      "pass": true,
+      "shot": "13-import-empty.png"
+    },
+    {
+      "id": "U16",
+      "name": "Missing fields are listed by line",
+      "expected": 3,
+      "observed": 3,
+      "pass": true,
+      "shot": "14-import-missing-fields.png"
+    },
+    {
+      "id": "U17 tablet",
+      "name": "No page scrolls sideways at 820px",
+      "expected": [],
+      "observed": [],
+      "pass": true,
+      "shot": "15-tablet-dashboard.png"
+    },
+    {
+      "id": "U17 mobile",
+      "name": "No page scrolls sideways at 390px",
+      "expected": [],
+      "observed": [],
+      "pass": true,
+      "shot": "15-mobile-dashboard.png"
+    },
+    {
+      "id": "U17 small-mobile",
+      "name": "No page scrolls sideways at 320px",
+      "expected": [],
+      "observed": [],
+      "pass": true
+    },
+    {
+      "id": "U18",
+      "name": "No browser errors on any page",
+      "expected": [],
+      "observed": [],
+      "pass": true
+    }
+  ]
+}
